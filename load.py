@@ -1,5 +1,4 @@
-# load_swapi.py
-#!/usr/bin/env python3
+
 import asyncio
 import aiohttp
 import aiosqlite
@@ -34,7 +33,7 @@ async def load_all():
     async with aiohttp.ClientSession() as session, aiosqlite.connect(DB_PATH) as db:
         await ensure_table(db)
 
-        # 1. Собираем ссылки/uid всех персонажей
+
         print("📄 Получаем список всех персонажей...")
         all_items = []
         url = f"{API_BASE}?page=1&limit=10"
@@ -51,13 +50,12 @@ async def load_all():
                 all_items.extend(results)
                 pbar.update(1)
 
-                url = data.get("next")  # None или null → выход из цикла
+                url = data.get("next")  
 
         print(f"✅ Найдено персонажей: {len(all_items)}")
 
-        # 2. Загружаем детальную информацию
         print("\n📥 Загружаем подробности персонажей...")
-        semaphore = asyncio.Semaphore(20)  # не перегружаем API
+        semaphore = asyncio.Semaphore(20) 
 
         async def fetch_detail(item, pbar):
             async with semaphore:
@@ -76,7 +74,7 @@ async def load_all():
                         data = await resp.json()
                         props = data["result"]["properties"]
                         row = {f: props.get(f) for f in FIELDS if f != "id"}
-                        row["id"] = uid  # !!! важно — id берём из uid
+                        row["id"] = uid  
                         pbar.update(1)
                         return row
 
@@ -93,7 +91,7 @@ async def load_all():
 
         print(f"\nУспешно получено подробностей: {len(valid_rows)}")
 
-        # 3. Сохранение в базу
+
         if valid_rows:
             print("💾 Сохраняем в базу данных...")
             columns = ", ".join(FIELDS)
